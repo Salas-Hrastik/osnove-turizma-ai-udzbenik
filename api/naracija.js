@@ -2,6 +2,8 @@ import WebSocket from 'ws'
 import { hasValidAiedukaAccess } from './_aieduka-access.js'
 import { VERZIJA, naracije } from './_naracija.js'
 
+// Služi samo za snimanje novih ili promijenjenih komentara: slušatelji dobivaju
+// gotove snimke iz public/media/naracija, bez poziva OpenAI-ju.
 // OpenAI gasi modele za /v1/audio/speech (gpt-4o-mini-tts) 6. siječnja 2027.,
 // pa se naracija čita modelom za glasovni razgovor preko Realtime API-ja.
 const DEFAULT_MODEL = 'gpt-realtime-2.1'

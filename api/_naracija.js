@@ -22,8 +22,9 @@ import c19_2 from './_naracije/cjelina-19-2.js'
 
 // Tekst usmenog komentara uz slajdove. Ključ je broj cjeline, a dodatne
 // prezentacije iste cjeline imaju nastavak (19-1, 19-2). Brojevi su napisani
-// riječima jer se tekst čita naglas. Nakon svake promjene teksta povećajte
-// VERZIJA, inače slušatelji mogu dobiti stari zvuk iz predmemorije.
+// riječima jer se tekst čita naglas. Zvuk je trajno snimljen u
+// public/media/naracija. Kada promijenite tekst, taj slajd treba ponovno snimiti
+// i povećati VERZIJA; "npm run provjeri-snimke" pokazuje što nedostaje.
 export const VERZIJA = 1
 
 export const naracije = {

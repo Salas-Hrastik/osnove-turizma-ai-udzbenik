@@ -40,6 +40,7 @@ export function SlideNarration({ slides, index, onNext }: { slides: Presentation
         const poruka = await odgovor.json().catch(() => null) as { error?: string } | null
         throw new Error(poruka?.error || 'Zvuk se nije mogao učitati.')
       }
+      if (!odgovor.headers.get('content-type')?.startsWith('audio/')) throw new Error('Pristup je istekao. Osvježite stranicu i ponovno se prijavite.')
       return URL.createObjectURL(await odgovor.blob())
     })
     zvukovi.current.set(url, novi)
@@ -138,7 +139,7 @@ export function SlideNarration({ slides, index, onNext }: { slides: Presentation
   const zadnji = index === slides.length - 1
   const opis: Record<Stanje, string> = {
     spremno: 'Hrvatski · AI glas Marin',
-    ucitavanje: 'Pripremam naraciju… Prvo slušanje može potrajati do minute.',
+    ucitavanje: 'Učitavam komentar…',
     svira: 'Hrvatski · AI glas Marin',
     pauza: 'Pauzirano',
     stanka: `Sljedeći slajd za ${preostalo} s`,
