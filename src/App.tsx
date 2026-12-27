@@ -193,7 +193,7 @@ function App() {
         {sidebarOpen && <button className="scrim" onClick={() => setSidebarOpen(false)} aria-label="Zatvori izbornik" />}
 
         <main className="main-panel" id="glavni-sadrzaj">
-          <div className={`chapter-controls ${mode === 'Gledaj i slušaj' ? 'media-mode-controls' : ''} ${isFinalAssessment ? 'assessment-controls' : ''}`}>
+          <div className={`chapter-controls ${mode === 'Gledaj i slušaj' || mode === 'Razgovaraj' ? 'media-mode-controls' : ''} ${isFinalAssessment ? 'assessment-controls' : ''}`}>
             <section className="chapter-hero">
               <div>
                 <span className="eyebrow">CJELINA {chapter.id} · {chapter.status === 'assessment' ? chapter.pages : `STRANICE ${chapter.pages}`}</span>
@@ -214,7 +214,7 @@ function App() {
 
           <div className="main-body-scroll" ref={mainBodyRef}>
             <div className={`content-grid ${mode !== 'Prouči' || isFinalAssessment ? 'without-guide' : ''}`}>
-              <section className={`learning-area ${mode === 'Gledaj i slušaj' ? 'media-learning-area' : ''} ${mode === 'Razgovaraj' ? 'conversation-learning-area' : ''} ${isFinalAssessment ? 'assessment-learning-area' : ''}`}>
+              <section className={`learning-area ${mode === 'Gledaj i slušaj' ? 'media-learning-area' : ''} ${mode === 'Razgovaraj' ? 'media-learning-area' : ''} ${isFinalAssessment ? 'assessment-learning-area' : ''}`}>
                 {mode === 'Gledaj i slušaj' && !isFinalAssessment && chapterContent?.media && <>
                   <MediaOverview content={chapterContent} />
                   <MediaSubmenu content={chapterContent} onSelect={openMedia} />
@@ -828,14 +828,32 @@ function ConversationPreview({ content }: { content: ChapterContent }) {
   const voiceActive = ['ready', 'listening', 'thinking', 'speaking'].includes(voiceStatus)
 
   return <>
-    <div className="section-heading"><span className="eyebrow">RAZGOVARAJ · ODABERITE NAČIN</span><h2>Pisani ili usmeni razgovor</h2><p>Oba načina poštuju istu hijerarhiju provjerenih izvora. U usmenom razgovoru možete proširiti opseg od odabrane teme do cijeloga udžbenika.</p></div>
+    <div className="section-heading media-overview"><span className="eyebrow">RAZGOVARAJ · CJELINA {content.id}</span><h2>Pisani ili usmeni razgovor</h2><p>Postavite pitanje o cjelini ili cijelom udžbeniku. AI vodič odgovara iz knjige.</p></div>
 
-    <div className="conversation-mode-selector" role="group" aria-label="Odaberite način razgovora">
-      <button type="button" onClick={() => setConversationType('written')} aria-haspopup="dialog" aria-label="Otvori pisani razgovor u skočnom prozoru">
-        <span className="conversation-mode-icon"><Keyboard /></span><span><strong>Pisani razgovor</strong><small>Postavite pitanje i nastavite razgovor</small></span>
+    <div className="media-cards talk" role="group" aria-label="Odaberite način razgovora">
+      <button type="button" className="media-card written" onClick={() => setConversationType('written')} aria-haspopup="dialog" aria-label="Otvori pisani razgovor u skočnom prozoru">
+        <span className="media-card-cover" aria-hidden="true">
+          <span className="talk-bubbles"><i /><i /><i /></span>
+          <span className="media-card-play"><Keyboard /></span>
+        </span>
+        <span className="media-card-body">
+          <span className="media-card-kind">Pisani razgovor</span>
+          <strong>Upišite pitanje i pročitajte odgovor</strong>
+          <small>Uz odgovor dobivate izvor iz knjige.</small>
+          <span className="media-card-action">Započni pisanje <ChevronRight /></span>
+        </span>
       </button>
-      <button type="button" onClick={() => setConversationType('voice')} aria-haspopup="dialog" aria-label="Otvori usmeni razgovor u skočnom prozoru">
-        <span className="conversation-mode-icon"><Mic /></span><span><strong>Usmeni razgovor</strong><small>Govorite i poslušajte odgovor</small></span>
+      <button type="button" className="media-card voice" onClick={() => setConversationType('voice')} aria-haspopup="dialog" aria-label="Otvori usmeni razgovor u skočnom prozoru">
+        <span className="media-card-cover" aria-hidden="true">
+          <span className="media-card-wave">{waveHeights.map((height, index) => <i key={index} style={{ height: `${height}%` }} />)}</span>
+          <span className="media-card-play"><Mic /></span>
+        </span>
+        <span className="media-card-body">
+          <span className="media-card-kind">Usmeni razgovor</span>
+          <strong>Govorite i poslušajte odgovor</strong>
+          <small>Potreban je mikrofon.</small>
+          <span className="media-card-action">Otvori razgovor <ChevronRight /></span>
+        </span>
       </button>
     </div>
 
