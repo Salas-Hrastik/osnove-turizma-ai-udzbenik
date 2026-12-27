@@ -516,6 +516,31 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .expanded-interpretation h4 { font-size:24px; }
 .expanded-interpretation p { font-size:14px; }
 .expanded-interpretation .source-link { margin-top:20px; }
+.slide-narration { margin:14px 0 16px; }
+.slide-narration-button { width:100%; min-height:46px; display:flex; align-items:center; justify-content:center; gap:9px; padding:11px 16px; border:0; border-radius:11px; background:var(--green); color:white; font-size:15px; font-weight:800; cursor:pointer; }
+.slide-narration-button:hover { background:var(--green-dark); }
+.slide-narration-button:focus-visible { outline:3px solid #d7b97e; outline-offset:2px; }
+.slide-narration-button svg { width:18px; height:18px; }
+.slide-narration.ucitavanje svg { animation:naracija-vrti 1s linear infinite; }
+.slide-narration label { display:flex; align-items:center; gap:9px; margin-top:12px; font-size:14px; font-weight:700; cursor:pointer; }
+.slide-narration input { width:18px; height:18px; margin:0; accent-color:var(--green); }
+.slide-narration small { display:block; margin-top:7px; color:#5b6b6c; font-size:12.5px; line-height:1.45; }
+.slide-narration.stanka small { color:var(--green); font-weight:800; }
+.slide-narration.greska small { color:#a3341f; font-weight:700; }
+.slide-narration details { margin-top:11px; padding:10px 0 0; border-top:1px solid #e6d8c1; }
+.slide-narration summary { color:var(--green); font-size:13px; font-weight:800; cursor:pointer; }
+.slide-narration details p { margin-top:8px; color:var(--ink); }
+/* Komentar je visok koliko i slajd, a dulji tekst pomiče se unutar njega. */
+@media (min-width:1051px) and (max-height:720px) { .expanded-presentation { padding-top:16px; padding-bottom:12px; } .expanded-presentation .slide-controls { margin:12px 0 0; } }
+@media (min-width:1051px) {
+  .expanded-interpretation.with-narration { align-self:stretch; height:0; min-height:100%; overflow-y:auto; padding:16px 20px; scrollbar-width:thin; }
+  .with-narration h4 { font-size:20px; line-height:1.2; }
+  .with-narration .slide-narration { margin:11px 0 12px; }
+  .with-narration p { font-size:13.5px; line-height:1.55; }
+  .with-narration .source-link { margin-top:12px; }
+}
+@keyframes naracija-vrti { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .slide-narration.ucitavanje svg { animation:none; } }
 .canonical-document-layout { display:grid; grid-template-columns:270px minmax(0,1fr); height:calc(100vh - 152px); min-height:480px; overflow:hidden; background:#dfe5e1; }
 .canonical-document-guide { position:relative; z-index:2; min-width:0; display:flex; flex-direction:column; overflow:hidden; border-right:1px solid #c6d3cd; background:#f7f8f4; box-shadow:8px 0 24px #17362f12; }
 .canonical-guide-heading { flex:0 0 auto; padding:20px 18px 15px; border-bottom:1px solid var(--line); }

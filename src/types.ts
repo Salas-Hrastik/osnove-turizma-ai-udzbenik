@@ -67,6 +67,8 @@ export interface PresentationSlide {
   title: string
   image: string
   interpretation: string
+  /** Usmeni komentar koji čita AI glas; dodaje se iz api/_naracija.js. */
+  narration?: { text: string; url: string }
 }
 
 export interface PresentationFile {

@@ -1,6 +1,7 @@
 import type { ChapterContent, ChapterSummary } from '../types'
 import { specialInterestChapterContents, specialInterestChapterSummaries } from './specialInterestChapters'
 import { tomasChapterContent, tomasChapterSummary } from './tomasChapter'
+import { VERZIJA, naracije } from '../../api/_naracija.js'
 
 export const book = {
   title: 'Osnove turizma i ugostiteljstva',
@@ -2048,4 +2049,11 @@ export const chapterContents: Partial<Record<number, ChapterContent>> = {
   ...specialInterestChapterContents,
   18: chapterEighteen,
   19: tomasChapterContent,
+}
+
+// Usmeni komentar dodaje se glavnoj prezentaciji cjelina koje ga imaju.
+for (const [cjelina, tekstovi] of Object.entries(naracije)) {
+  chapterContents[Number(cjelina)]?.media?.presentation.slides.forEach((slajd, index) => {
+    if (tekstovi[index]) slajd.narration = { text: tekstovi[index], url: `/api/naracija?cjelina=${cjelina}&slajd=${index + 1}&v=${VERZIJA}` }
+  })
 }

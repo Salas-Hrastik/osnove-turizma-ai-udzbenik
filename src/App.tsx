@@ -8,6 +8,7 @@ import { jeUsvojeno, obrisiNapredak, spremiOdgovore, spremiRezultat, useNapredak
 import { FinalOralExam } from './FinalOralExam'
 import { CopyrightNotice } from './CopyrightNotice'
 import { FullscreenToggle } from './FullscreenToggle'
+import { SlideNarration } from './SlideNarration'
 import type { ChapterContent, ChapterMedia, Mode, PresentationFile, PresentationSlide } from './types'
 
 type MediaKind = 'audio' | `video-${number}` | `presentation-${number}`
@@ -971,7 +972,7 @@ function MediaSubmenu({ content, onSelect }: { content: ChapterContent; onSelect
   const media = [
     ...(audio ? [{ key: 'audio' as MediaKind, kind: 'audio', icon: Headphones, title: 'Audio', detail: audio.title, meta: audio.duration, action: 'Poslušaj', image: '' }] : []),
     ...chapterVideos(content.media).map((video, index) => ({ key: `video-${index}` as MediaKind, kind: 'video', icon: Play, title: 'Video', detail: video.title, meta: video.duration, action: 'Pogledaj', image: video.poster })),
-    ...chapterPresentations(content.media).map((presentation, index) => ({ key: `presentation-${index}` as MediaKind, kind: 'presentation', icon: Presentation, title: 'Prezentacija', detail: presentation.title, meta: `${presentation.slides.length} slajdova`, action: 'Otvori', image: presentation.slides[0]?.image ?? '' })),
+    ...chapterPresentations(content.media).map((presentation, index) => ({ key: `presentation-${index}` as MediaKind, kind: 'presentation', icon: Presentation, title: 'Prezentacija', detail: presentation.title, meta: `${presentation.slides.length} slajdova${presentation.slides[0]?.narration ? ' · s naracijom' : ''}`, action: 'Otvori', image: presentation.slides[0]?.image ?? '' })),
   ]
 
   return <nav className={`media-cards ${media.length > 3 ? 'many' : ''}`} aria-label="Mediji cjeline">
@@ -1173,7 +1174,7 @@ function PresentationModal({ presentation, slideIndex, onSlideChange, onClose }:
   return <MediaModal title={presentation.title} label={`PREZENTACIJA · ${presentation.slides.length} SLAJDOVA`} onClose={onClose}>
     <div className="expanded-presentation">
       <div className="expanded-slide-column"><SlideStage slide={slide} slideCount={presentation.slides.length} /><SlideControls slideIndex={slideIndex} slideCount={presentation.slides.length} onChange={onSlideChange} /></div>
-      <article className="slide-interpretation expanded-interpretation"><span className="eyebrow">STRUČNA INTERPRETACIJA SLAJDA {slide.number}</span><h4>{slide.title}</h4><p>{slide.interpretation}</p><a className="source-link" href={presentation.url} target="_blank" rel="noreferrer">Otvori izvorni {presentation.fileName.toLowerCase().endsWith('.pdf') ? 'PDF' : 'PPTX'} <ArrowUpRight /></a></article>
+      <article className={`slide-interpretation expanded-interpretation ${slide.narration ? 'with-narration' : ''}`}><span className="eyebrow">{slide.narration ? 'KOMENTAR UZ SLAJD' : 'STRUČNA INTERPRETACIJA SLAJDA'} {slide.number}</span><h4>{slide.title}</h4>{slide.narration && <SlideNarration slides={presentation.slides} index={slideIndex} onNext={onSlideChange} />}<p>{slide.interpretation}</p><a className="source-link" href={presentation.url} target="_blank" rel="noreferrer">Otvori izvorni {presentation.fileName.toLowerCase().endsWith('.pdf') ? 'PDF' : 'PPTX'} <ArrowUpRight /></a></article>
     </div>
   </MediaModal>
 }
