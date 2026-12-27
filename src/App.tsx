@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import { renderAsync } from 'docx-preview'
 import { ArrowUpRight, BookOpen, Bot, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, FileAudio, FileVideo, Headphones, Keyboard, LockKeyhole, Menu, MessageCircle, Mic, Presentation, RotateCcw, Send, Sparkles, X } from 'lucide-react'
 import { baltazarHeaderArtwork } from './assets/baltazarHeaderArtwork'
-import { book, chapterContents, chapters } from './data/book'
+import { book, chapterContents, chapters } from './data/sadrzaj'
+import { jeUsvojeno, obrisiNapredak, spremiOdgovore, spremiRezultat, useNapredak, zabiljeziPosjet } from './napredak'
 import { FinalOralExam } from './FinalOralExam'
 import { CopyrightNotice } from './CopyrightNotice'
 import { FullscreenToggle } from './FullscreenToggle'
@@ -89,11 +90,16 @@ function App() {
   const [selectedMedia, setSelectedMedia] = useState<MediaKind | null>(null)
   const [slideIndex, setSlideIndex] = useState(0)
   const mainBodyRef = useRef<HTMLDivElement>(null)
+  const napredak = useNapredak()
 
   const chapter = chapters.find((item) => item.id === chapterId) ?? chapters[0]
   const chapterContent = chapterContents[chapterId]
   const hasContent = Boolean(chapterContent)
   const isFinalAssessment = chapter.status === 'assessment'
+
+  useEffect(() => {
+    if (!showCover) zabiljeziPosjet(chapterId, mode)
+  }, [showCover, chapterId, mode])
 
   const selectChapter = (id: number) => {
     setShowCover(false)
@@ -116,10 +122,10 @@ function App() {
     setSelectedMedia(media)
   }
 
-  const openBook = () => {
+  const openBook = (cjelina = 1, nacin: Mode = 'Prouči') => {
     setShowCover(false)
-    setChapterId(1)
-    setMode('Prouči')
+    setChapterId(cjelina)
+    setMode(nacin)
     setSelectedMedia(null)
     setSlideIndex(0)
     setSidebarOpen(false)
@@ -137,7 +143,8 @@ function App() {
   }
 
   if (showCover) {
-    return <BookCover onOpen={openBook} />
+    const zadnje = napredak.zadnje && chapters.some((item) => item.id === napredak.zadnje?.cjelina) ? napredak.zadnje : null
+    return <BookCover onOpen={() => openBook()} zadnje={zadnje} onNastavi={() => zadnje && openBook(zadnje.cjelina, zadnje.nacin)} />
   }
 
   return (
@@ -172,11 +179,12 @@ function App() {
             <div><span className="eyebrow">SADRŽAJ</span><h2>Nastavne cjeline</h2></div>
             <button className="icon-button mobile-only" onClick={() => setSidebarOpen(false)} aria-label="Zatvori sadržaj"><X /></button>
           </div>
+          <ProgressSummary />
           <nav aria-label="Nastavne cjeline">
             {chapters.map((item) => (
               <button key={item.id} className={`chapter-link ${item.id === chapterId ? 'active' : ''}`} onClick={() => selectChapter(item.id)}>
-                <span className="chapter-number">{item.id}</span>
-                <span><strong>{item.title}</strong><small>{item.status === 'available' ? `Str. ${item.pages} · dostupno` : item.status === 'assessment' ? 'Završna provjera' : `Str. ${item.pages}`}</small></span>
+                <span className="chapter-number">{jeUsvojeno(napredak.kviz[item.id]) ? <CheckCircle2 aria-label="Usvojeno" /> : item.id}</span>
+                <span><strong>{item.title}</strong><small>{napredak.kviz[item.id] ? `Kviz ${napredak.kviz[item.id].najbolji}/${napredak.kviz[item.id].ukupno} · ` : ''}{item.status === 'available' ? `Str. ${item.pages} · dostupno` : item.status === 'assessment' ? 'Završna provjera' : `Str. ${item.pages}`}</small></span>
               </button>
             ))}
           </nav>
@@ -238,7 +246,23 @@ function App() {
   )
 }
 
-function BookCover({ onOpen }: { onOpen: () => void }) {
+function ProgressSummary() {
+  const napredak = useNapredak()
+  const cjeline = chapters.filter((item) => item.status === 'available')
+  const zapoceto = cjeline.filter((item) => napredak.posjeceno[item.id]?.length).length
+  const usvojeno = cjeline.filter((item) => jeUsvojeno(napredak.kviz[item.id])).length
+  const obrisi = () => {
+    if (window.confirm('Obrisati sav spremljeni napredak na ovom uređaju? To se ne može poništiti.')) obrisiNapredak()
+  }
+  return <section className="progress-summary" aria-label="Moj napredak">
+    <div><strong>Moj napredak</strong><span>{usvojeno} / {cjeline.length} usvojeno</span></div>
+    <div className="progress-track" role="progressbar" aria-label="Usvojene cjeline" aria-valuemin={0} aria-valuemax={cjeline.length} aria-valuenow={usvojeno}><span style={{ width: `${(100 * usvojeno) / cjeline.length}%` }} /></div>
+    <small>Započeto: {zapoceto}. Cjelina je usvojena uz najmanje 75 % točnih odgovora u kvizu. Sprema se samo na ovom uređaju.</small>
+    {zapoceto > 0 && <button type="button" onClick={obrisi}>Obriši napredak</button>}
+  </section>
+}
+
+function BookCover({ onOpen, zadnje, onNastavi }: { onOpen: () => void; zadnje: { cjelina: number } | null; onNastavi: () => void }) {
   return <main className="book-cover-page" id="glavni-sadrzaj">
     <section className="book-cover" aria-labelledby="book-cover-title">
       <div className="book-cover-chrome">
@@ -258,9 +282,14 @@ function BookCover({ onOpen }: { onOpen: () => void }) {
         <div><span>Autor</span><strong>{book.author}</strong></div>
         <div><span>Autorski istraživački dodatak</span><strong>Ivan Ružić, Tanja Gavrić</strong></div>
         <div><span>Izdavač</span><strong>{book.publisher}</strong></div>
-        <button type="button" className="cover-open-button" onClick={onOpen}>
-          <BookOpen /> Otvori udžbenik
-        </button>
+        <div className="cover-actions">
+          {zadnje && <button type="button" className="cover-open-button" onClick={onNastavi}>
+            <ChevronRight /> Nastavi: cjelina {zadnje.cjelina}
+          </button>}
+          <button type="button" className={`cover-open-button ${zadnje ? 'secondary' : ''}`} onClick={onOpen}>
+            <BookOpen /> {zadnje ? 'Od početka' : 'Otvori udžbenik'}
+          </button>
+        </div>
       </div>
     </section>
   </main>
@@ -413,17 +442,34 @@ const voiceStatusText: Record<VoiceStatus, string> = {
   error: 'Razgovor je prekinut',
 }
 
-function conversationContext(content: ChapterContent, scope: 'topic' | 'chapter' | 'book') {
-  const selected = scope === 'book'
-    ? Object.values(chapterContents).filter((chapter): chapter is ChapterContent => Boolean(chapter))
-    : [content]
-  return selected.map((chapter) => [
+/** Nastavna obrada jedne cjeline; odlomke punoga teksta knjige dodaje poslužitelj. */
+function chapterContext(chapter: ChapterContent) {
+  return [
     `CJELINA ${chapter.id}: ${chapter.title} (str. ${chapter.pages})`,
     `Sažetak: ${chapter.summary}`,
-    ...chapter.steps.map((step) => `${step.title}: ${step.body} ${step.takeaway} [${step.source}]`),
+    ...chapter.steps.map((step) => `${step.title}: ${step.body} ${step.points.join(' ')} ${step.takeaway} [${step.source}]`),
     `Ključni pojmovi: ${chapter.keywords.map((item) => `${item.term}: ${item.definition}`).join('; ')}`,
+    `Podaci: ${chapter.dataSnapshot.map((item) => `${item.label}: ${item.value}${item.change ? ` (${item.change})` : ''}`).join('; ')}`,
     `Urednički/istraživački dodatak (${chapter.editorialUpdate.checkedAt}): ${chapter.editorialUpdate.title}. ${chapter.editorialUpdate.body}`,
     `Izvori: ${chapter.sources.map((source) => `${source.label} — ${source.detail}`).join('; ')}`,
+  ].join('\n')
+}
+
+/** Cjeline 18 i 19 stručni su dodatci kojih nema u knjizi, pa ih šaljemo uz pitanje o cijelom udžbeniku. */
+function writtenContext(content: ChapterContent, scope: 'chapter' | 'book') {
+  if (scope === 'chapter') return chapterContext(content)
+  const ids = [...new Set([content.id, 18, 19])]
+  return ids.map((id) => chapterContents[id]).filter((chapter): chapter is ChapterContent => Boolean(chapter)).map(chapterContext).join('\n\n')
+}
+
+/** Glasovna sesija dobiva izvore unaprijed, pa za cijeli udžbenik šaljemo sažeti pregled svih cjelina. */
+function voiceContext(content: ChapterContent, scope: 'topic' | 'chapter' | 'book') {
+  if (scope !== 'book') return chapterContext(content)
+  return Object.values(chapterContents).filter((chapter): chapter is ChapterContent => Boolean(chapter)).map((chapter) => [
+    `CJELINA ${chapter.id}: ${chapter.title} (str. ${chapter.pages})`,
+    chapter.summary,
+    ...chapter.steps.map((step) => `${step.title}: ${step.takeaway}`),
+    `Pojmovi: ${chapter.keywords.map((item) => `${item.term}: ${item.definition}`).join('; ')}`,
   ].join('\n')).join('\n\n')
 }
 
@@ -453,6 +499,7 @@ function answerFromBook(question: string, content: ChapterContent, scope: 'topic
 
 function ConversationPreview({ content }: { content: ChapterContent }) {
   const [conversationType, setConversationType] = useState<'written' | 'voice' | null>(null)
+  const [writtenScope, setWrittenScope] = useState<'chapter' | 'book'>('chapter')
   const [voiceScope, setVoiceScope] = useState<'topic' | 'chapter' | 'book'>('topic')
   const [question, setQuestion] = useState('')
   const [messages, setMessages] = useState<ConversationMessage[]>([])
@@ -526,14 +573,14 @@ function ConversationPreview({ content }: { content: ChapterContent }) {
       key: 'chapter' as const,
       label: 'Cijela cjelina',
       title: content.title,
-      description: `Vodič povezuje sva četiri nastavna koraka, pojmove, podatke i urednički dodatak cjeline ${content.id}.`,
+      description: `Vodič koristi puni tekst cjeline ${content.id} iz knjige, nastavne korake, pojmove i urednički dodatak.`,
       source: `Kanonski izvor ${book.canonicalVersion} · str. ${content.pages}`,
     },
     {
       key: 'book' as const,
       label: 'Cijeli udžbenik',
       title: 'Sve dostupne nastavne cjeline',
-      description: 'Vodič traži poveznice u cijelom kanonskom tekstu te u jasno označenim uredničkim dodatcima.',
+      description: 'Vodič razgovara na temelju sažetog pregleda svih cjelina. Za pojedinosti odaberite cjelinu ili pisani razgovor.',
       source: 'Najširi unutarnji izvor znanja',
     },
   ]
@@ -551,7 +598,7 @@ function ConversationPreview({ content }: { content: ChapterContent }) {
       const result = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ question: cleanQuestion, context: conversationContext(content, voiceScope), history: currentHistory }),
+        body: JSON.stringify({ question: cleanQuestion, context: writtenContext(content, writtenScope), scope: writtenScope, chapterId: content.id, history: currentHistory }),
       })
       const payload = await result.json()
       if (!result.ok) throw new Error(payload?.error || 'Odgovor trenutačno nije dostupan.')
@@ -737,7 +784,9 @@ function ConversationPreview({ content }: { content: ChapterContent }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           sdp: offer.sdp,
-          context: conversationContext(content, voiceScope),
+          context: voiceContext(content, voiceScope),
+          scope: voiceScope,
+          chapterId: content.id,
           scopeLabel: `${selectedScope.label} · ${selectedScope.title}`,
         }),
       })
@@ -792,8 +841,8 @@ function ConversationPreview({ content }: { content: ChapterContent }) {
 
     {conversationType && <ConversationModal type={conversationType} onClose={closeConversation}>
       {conversationType === 'written' ? <div className="conversation-layout" id="written-conversation">
-        <section className="conversation-rules"><div className="conversation-icon"><Bot /></div><span className="eyebrow">PISANI RAZGOVOR · PRAVILA</span><h3>Vodič neće nagađati</h3><ul><li><CheckCircle2 />Najprije odgovara iz kanonskog izvora {book.canonicalVersion}.</li><li><CheckCircle2 />Urednički sloj označava datumom i izvorom.</li><li><CheckCircle2 />Kada nema pouzdane osnove, to jasno kaže.</li></ul><div className="conversation-source-summary"><BookOpen /><span><small>Početni opseg</small><strong>Cijela cjelina {content.id}</strong></span></div></section>
-        <section className="prompt-preview"><span className="eyebrow">PRIMJERI PITANJA</span><div>{prompts.map((prompt) => <button key={prompt} onClick={() => void askQuestion(prompt)} disabled={isAnswering}><MessageCircle />{prompt}</button>)}</div><ConversationHistory messages={messages} />{isAnswering && <div className="conversation-empty"><Bot /><span>AI vodič oblikuje odgovor iz odabranih izvora…</span></div>}{conversationError && <p className="conversation-boundary"><LockKeyhole /><span><strong>Razgovor nije dovršen.</strong> {conversationError}</span></p>}<form className="conversation-composer" onSubmit={(event) => { event.preventDefault(); void askQuestion(question) }}><label htmlFor="chapter-question">Vaše pitanje</label><div><input id="chapter-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Upišite pitanje o ovoj cjelini…" autoComplete="off" disabled={isAnswering} /><button type="submit" disabled={!question.trim() || isAnswering} aria-label="Pošalji pitanje"><Send /></button></div></form><small>Odgovor oblikuje AI isključivo iz sadržaja odabranog opsega. Vanjski izvori nisu automatski uključeni.</small></section>
+        <section className="conversation-rules"><div className="conversation-icon"><Bot /></div><span className="eyebrow">PISANI RAZGOVOR · PRAVILA</span><h3>Vodič neće nagađati</h3><ul><li><CheckCircle2 />Najprije odgovara iz kanonskog izvora {book.canonicalVersion}.</li><li><CheckCircle2 />Urednički sloj označava datumom i izvorom.</li><li><CheckCircle2 />Kada nema pouzdane osnove, to jasno kaže.</li></ul><div className="written-scope" role="group" aria-label="Opseg izvora za pisani razgovor"><small>Opseg pretraživanja</small><button type="button" aria-pressed={writtenScope === 'chapter'} onClick={() => setWrittenScope('chapter')}>Cjelina {content.id}</button><button type="button" aria-pressed={writtenScope === 'book'} onClick={() => setWrittenScope('book')}>Cijeli udžbenik</button></div></section>
+        <section className="prompt-preview"><span className="eyebrow">PRIMJERI PITANJA</span><div>{prompts.map((prompt) => <button key={prompt} onClick={() => void askQuestion(prompt)} disabled={isAnswering}><MessageCircle />{prompt}</button>)}</div><ConversationHistory messages={messages} />{isAnswering && <div className="conversation-empty"><Bot /><span>AI vodič oblikuje odgovor iz odabranih izvora…</span></div>}{conversationError && <p className="conversation-boundary"><LockKeyhole /><span><strong>Razgovor nije dovršen.</strong> {conversationError}</span></p>}<form className="conversation-composer" onSubmit={(event) => { event.preventDefault(); void askQuestion(question) }}><label htmlFor="chapter-question">Vaše pitanje</label><div><input id="chapter-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Upišite pitanje o ovoj cjelini…" autoComplete="off" disabled={isAnswering} /><button type="submit" disabled={!question.trim() || isAnswering} aria-label="Pošalji pitanje"><Send /></button></div></form><small>Odgovor oblikuje AI iz odlomaka knjige koji odgovaraju pitanju. Vanjski izvori nisu uključeni.</small></section>
       </div> : <section className="voice-conversation" id="voice-conversation">
         <div className="voice-heading"><div><span className="eyebrow">USMENI RAZGOVOR · IZRAVNI DIJALOG</span><h3>Razgovarajte prirodno s AI vodičem</h3><p>Odaberite opseg i pokrenite razgovor. Vodič vas sluša, odgovara prirodnim glasom i automatski prepušta riječ kada ponovno progovorite.</p></div><div className={`voice-status ${voiceStatus !== 'idle' ? 'active' : ''}`}><Mic /><span><small>Status razgovora</small><strong>{voiceStatusText[voiceStatus]}</strong></span></div></div>
 
@@ -1103,13 +1152,21 @@ function PresentationModal({ presentation, slideIndex, onSlideChange, onClose }:
 }
 
 function Quiz({ content }: { content: ChapterContent }) {
-  const [answers, setAnswers] = useState<Record<number, number>>({})
+  const napredak = useNapredak()
+  const spremljeno = napredak.odgovori[content.id]
+  const najbolji = napredak.kviz[content.id]
+  const answers = useMemo(() => Object.fromEntries(content.questions.flatMap((q, i) => spremljeno?.[q.question] === undefined ? [] : [[i, spremljeno[q.question]]])) as Record<number, number>, [spremljeno, content.questions])
   const score = useMemo(() => content.questions.filter((q, i) => answers[i] === q.correct).length, [answers, content.questions])
   const answeredCount = Object.keys(answers).length
   const allAnswered = answeredCount === content.questions.length
-  const reset = () => setAnswers({})
+  const reset = () => spremiOdgovore(content.id, {})
+  const odgovori = (index: number, option: number) => {
+    const novo = { ...answers, [index]: option }
+    spremiOdgovore(content.id, Object.fromEntries(Object.entries(novo).map(([i, value]) => [content.questions[Number(i)].question, value])))
+    if (Object.keys(novo).length === content.questions.length) spremiRezultat(content.id, content.questions.filter((q, i) => novo[i] === q.correct).length, content.questions.length)
+  }
   return <>
-    <div className="section-heading"><span className="eyebrow">PROVJERI · 5 PITANJA</span><h2>Samoprovjera cjeline</h2><p>Odaberite jedan odgovor. Odmah ćete vidjeti točan odgovor i njegovo obrazloženje.</p></div>
+    <div className="section-heading"><span className="eyebrow">PROVJERI · {content.questions.length} PITANJA</span><h2>Samoprovjera cjeline</h2><p>Odaberite jedan odgovor. Odmah ćete vidjeti točan odgovor i njegovo obrazloženje.{najbolji && ` Vaš najbolji rezultat: ${najbolji.najbolji} od ${najbolji.ukupno}.`}</p></div>
     <div className="quiz-list">{content.questions.map((q, qIndex) => {
       const answered = answers[qIndex] !== undefined
       const selectedAnswer = answers[qIndex]
@@ -1129,7 +1186,7 @@ function Quiz({ content }: { content: ChapterContent }) {
               name={`q-${content.id}-${qIndex}`}
               checked={selectedAnswer === optionIndex}
               disabled={answered}
-              onChange={() => setAnswers((current) => ({ ...current, [qIndex]: optionIndex }))}
+              onChange={() => odgovori(qIndex, optionIndex)}
             />
             {option}
           </label>
@@ -1140,7 +1197,7 @@ function Quiz({ content }: { content: ChapterContent }) {
         </div>}
       </article>
     })}</div>
-    <div className="quiz-actions">{allAnswered ? <><div className="score"><strong>{score} / {content.questions.length}</strong><span>{score >= 4 ? 'Vrlo dobro razumijevanje cjeline.' : 'Preporuka: vratite se na korake koje treba ponoviti.'}</span></div><button className="primary-button" onClick={reset}><RotateCcw /> Ponovi</button></> : <div className="quiz-progress" aria-live="polite">Odgovoreno: <strong>{answeredCount} / {content.questions.length}</strong></div>}</div>
+    <div className="quiz-actions">{allAnswered ? <><div className="score"><strong>{score} / {content.questions.length}</strong><span>{score / content.questions.length >= 0.75 ? 'Vrlo dobro razumijevanje cjeline.' : 'Preporuka: vratite se na korake koje treba ponoviti.'}</span></div><button className="primary-button" onClick={reset}><RotateCcw /> Ponovi</button></> : <div className="quiz-progress" aria-live="polite">Odgovoreno: <strong>{answeredCount} / {content.questions.length}</strong></div>}</div>
   </>
 }
 
@@ -1169,7 +1226,7 @@ function guideText(mode: Mode, hasContent: boolean) {
     'Prouči': 'Prođite četiri koraka redom. Svaki izravno upućuje na pripadajući dio kanonskog izvora.',
     'Gledaj i slušaj': 'Odaberite audio, video ili prezentaciju. Uz svaki je medij prikazano trajanje, podrijetlo i izvorna datoteka.',
     'Vježbaj': 'Pritisnite pojam kako biste prikazali njegovo objašnjenje. Ponovnim pritiskom karticu možete zatvoriti.',
-    'Provjeri': 'Odgovorite na svih pet pitanja. Objašnjenja će pokazati što treba ponoviti.',
+    'Provjeri': 'Odgovorite na sva pitanja. Objašnjenja će pokazati što treba ponoviti.',
   }
   return copy[mode]
 }

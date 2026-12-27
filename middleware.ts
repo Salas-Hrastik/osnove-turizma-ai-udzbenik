@@ -56,5 +56,5 @@ export default async function middleware(request: Request) {
 }
 
 export const config = {
-  matcher: ["/((?!assets/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)"],
+  matcher: ["/((?!assets/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)", "/media/:path*"],
 };

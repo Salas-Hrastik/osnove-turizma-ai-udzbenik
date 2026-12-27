@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
-import { book } from './data/book'
+import { book } from './data/sadrzaj'
 
 /**
  * Samostalni gumb i skočni prozor s autorskopravnom obaviješću — upravlja

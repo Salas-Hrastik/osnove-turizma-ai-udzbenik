@@ -8,6 +8,15 @@
   ],
   "headers": [
     {
+      "source": "/sadrzaj/(.*)",
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "private, no-cache"
+        }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {

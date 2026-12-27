@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BookOpen, CheckCircle2, LockKeyhole, Mic, RotateCcw, Sparkles, Square } from 'lucide-react'
-import { chapterContents } from './data/book'
+import { chapterContents } from './data/sadrzaj'
 import type { ChapterContent } from './types'
 
 const QUESTION_COUNT = 5

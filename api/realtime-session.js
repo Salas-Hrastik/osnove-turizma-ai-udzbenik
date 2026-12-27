@@ -1,10 +1,13 @@
 import { hasValidAiedukaAccess } from './_aieduka-access.js'
+import { tekstCjeline } from './_pretraga.js'
 
 const MAX_CONTEXT = 60000
+// Puni tekst najdulje cjeline ima oko 17.000 znakova.
+const MAX_CHAPTER_TEXT = 20000
 const MAX_SDP = 200000
 const DEFAULT_MODEL = 'gpt-realtime-2.1'
 const DEFAULT_VOICE = 'marin'
-const ROUTE_VERSION = '2026-08-09.5'
+const ROUTE_VERSION = '2026-12-27.1'
 
 function deploymentInfo() {
   return {
@@ -87,7 +90,9 @@ export default async function handler(request, response) {
   if (!body) return response.status(400).json({ error: 'Tijelo zahtjeva nije ispravan JSON.' })
 
   const sdp = String(body.sdp || '').slice(0, MAX_SDP)
-  const context = String(body.context || '').slice(0, MAX_CONTEXT)
+  const chapterId = Number.parseInt(body.chapterId, 10) || null
+  const chapterText = body.examMode !== true && body.scope === 'chapter' && chapterId ? tekstCjeline(chapterId, MAX_CHAPTER_TEXT) : ''
+  const context = [String(body.context || '').slice(0, MAX_CONTEXT), chapterText && `PUNI TEKST CJELINE IZ KNJIGE:\n${chapterText}`].filter(Boolean).join('\n\n')
   const scopeLabel = String(body.scopeLabel || 'Odabrani dio udžbenika').slice(0, 160)
   const examMode = body.examMode === true
   if (!sdp.startsWith('v=0') || !sdp.includes('m=audio')) {

@@ -7,20 +7,22 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "check": "tsc -b",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "provjeri-zastitu": "node scripts/provjeri-zastitu.mjs"
   },
   "dependencies": {
-    "@vercel/functions": "^3.9.11",
-    "@vitejs/plugin-react": "latest",
+    "@vercel/functions": "^4.0.8",
+    "@vitejs/plugin-react": "^6.0.5",
     "docx-preview": "^0.4.0",
-    "lucide-react": "latest",
-    "react": "latest",
-    "react-dom": "latest",
-    "vite": "latest"
+    "lucide-react": "^1.28.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "vite": "^8.4.0"
   },
   "devDependencies": {
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
-    "typescript": "latest"
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "typescript": "~7.0.2"
   }
 }

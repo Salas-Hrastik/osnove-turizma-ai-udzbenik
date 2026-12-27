@@ -27,6 +27,9 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .cover-open-button { margin-top:clamp(4px,1.2vh,10px); min-height:clamp(42px,6.8vh,52px); display:flex; align-items:center; justify-content:center; gap:9px; border:0; border-radius:11px; color:#06483f; background:#f3cc83; font-weight:800; cursor:pointer; box-shadow:0 12px 30px #001b1728; transition:background-color .16s ease,transform .16s ease; }
 .cover-open-button:hover { transform:translateY(-1px); background:#f8d99e; }
 .cover-open-button svg { width:19px; }
+.book-cover-footer>.cover-actions { flex-direction:row; flex-wrap:wrap; gap:10px; }
+.cover-actions .cover-open-button { flex:1 1 180px; padding:0 16px; }
+.cover-open-button.secondary { color:#fff; background:#ffffff1f; border:1px solid #ffffff66; box-shadow:none; }
 .topbar { height: 76px; display:flex; align-items:center; gap:14px; padding:0 26px; color:white; background:var(--green-dark); border-bottom:4px solid var(--gold); position:sticky; top:0; z-index:30; }
 .brand-home { min-width:0; display:flex; align-items:center; gap:14px; padding:4px; margin:-4px; border:0; border-radius:12px; color:inherit; background:transparent; text-align:left; text-decoration:none; cursor:pointer; transition:background-color .16s ease; }
 .brand-home:hover { background:#ffffff0d; }
@@ -52,6 +55,18 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .chapter-link strong { display:block; font-size:13px; line-height:1.25; margin-bottom:3px; }
 .chapter-link small { font-size:11px; color:#7b8a8c; }
 .chapter-link.active small { color:#c6ddd6; }
+.chapter-number svg { width:18px; height:18px; }
+.progress-summary { margin:0 10px 14px; padding:12px; border:1px solid var(--line); border-radius:12px; background:#ffffffa8; }
+.progress-summary>div:first-child { display:flex; justify-content:space-between; gap:8px; font-size:12px; }
+.progress-summary small { display:block; font-size:11px; line-height:1.4; color:#5c6b6e; }
+.progress-summary button { margin-top:8px; padding:0; border:0; background:none; color:var(--green); font-size:11px; font-weight:700; text-decoration:underline; cursor:pointer; }
+.progress-track { height:8px; margin:8px 0; border-radius:8px; background:#dce6e0; overflow:hidden; }
+.progress-track span { display:block; height:100%; border-radius:8px; background:var(--green); }
+.written-scope { display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }
+.written-scope small { flex:1 0 100%; font-size:11px; color:#5c6b6e; }
+.written-scope button { padding:9px 12px; border:1px solid var(--green); border-radius:9px; background:white; color:var(--green-dark); font-size:12px; font-weight:700; cursor:pointer; }
+.written-scope button[aria-pressed="true"] { background:var(--green); color:white; }
+.boot-message { min-height:100vh; margin:0; padding:24px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; color:var(--green-dark); }
 .sidebar-footer { margin-top:24px; border-top:1px solid var(--line); padding:18px 10px 6px; display:flex; flex-direction:column; gap:3px; }
 .sidebar-footer span,.sidebar-footer small { font-size:11px; color:var(--muted); }
 .sidebar-footer strong { font-size:12px; }
