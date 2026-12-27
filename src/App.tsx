@@ -956,7 +956,7 @@ function MediaSubmenu({ content, onSelect }: { content: ChapterContent; onSelect
     ...chapterPresentations(content.media).map((presentation, index) => ({ key: `presentation-${index}` as MediaKind, kind: 'presentation', icon: Presentation, title: 'Prezentacija', detail: presentation.title, meta: `${presentation.slides.length} slajdova`, action: 'Otvori', image: presentation.slides[0]?.image ?? '' })),
   ]
 
-  return <nav className="media-cards" aria-label="Mediji cjeline">
+  return <nav className={`media-cards ${media.length > 3 ? 'many' : ''}`} aria-label="Mediji cjeline">
     {media.map(({ key, kind, icon: Icon, title, detail, meta, action, image }) => <button key={key} type="button" className={`media-card ${kind}`} onClick={() => onSelect(key)} aria-haspopup="dialog" aria-label={`${action}: ${title}, ${detail}, ${meta}`}>
       <span className="media-card-cover" aria-hidden="true">
         {image ? <img src={image} alt="" loading="lazy" /> : <span className="media-card-wave">{waveHeights.map((height, index) => <i key={index} style={{ height: `${height}%` }} />)}</span>}
