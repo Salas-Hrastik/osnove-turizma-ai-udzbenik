@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { renderAsync } from 'docx-preview'
-import { ArrowUpRight, BookOpen, Bot, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, FileAudio, FileVideo, Headphones, Keyboard, LockKeyhole, Menu, MessageCircle, Mic, Presentation, RotateCcw, Send, Sparkles, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Bot, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, Headphones, Keyboard, LockKeyhole, Menu, MessageCircle, Mic, Play, Presentation, RotateCcw, Send, Sparkles, X } from 'lucide-react'
 import { baltazarHeaderArtwork } from './assets/baltazarHeaderArtwork'
 import { book, chapterContents, chapters } from './data/sadrzaj'
 import { jeUsvojeno, obrisiNapredak, spremiOdgovore, spremiRezultat, useNapredak, zabiljeziPosjet } from './napredak'
@@ -210,15 +210,15 @@ function App() {
                 </button>
               ))}
             </nav>}
-            {mode === 'Gledaj i slušaj' && chapterContent?.media && <>
-              <MediaOverview content={chapterContent} />
-              <MediaSubmenu content={chapterContent} onSelect={openMedia} />
-            </>}
           </div>
 
           <div className="main-body-scroll" ref={mainBodyRef}>
             <div className={`content-grid ${mode !== 'Prouči' || isFinalAssessment ? 'without-guide' : ''}`}>
               <section className={`learning-area ${mode === 'Gledaj i slušaj' ? 'media-learning-area' : ''} ${mode === 'Razgovaraj' ? 'conversation-learning-area' : ''} ${isFinalAssessment ? 'assessment-learning-area' : ''}`}>
+                {mode === 'Gledaj i slušaj' && !isFinalAssessment && chapterContent?.media && <>
+                  <MediaOverview content={chapterContent} />
+                  <MediaSubmenu content={chapterContent} onSelect={openMedia} />
+                </>}
                 {isFinalAssessment ? <FinalOralExam /> : !chapterContent ? <PlannedChapter title={chapter.title} outcome={chapter.outcome} /> : <ChapterMode key={chapter.id} mode={mode} content={chapterContent} />}
               </section>
               {mode === 'Prouči' && !isFinalAssessment && <aside className="guide-card">
@@ -936,7 +936,7 @@ function mediaHeading(media: ChapterMedia | undefined) {
 }
 
 function MediaOverview({ content }: { content: ChapterContent }) {
-  return <div className="section-heading media-overview"><span className="eyebrow">GLEDAJ I SLUŠAJ · CJELINA {content.id}</span><h2>{mediaHeading(content.media)}</h2><p>Odaberite medij u podizborniku ispod i otvorit će se pripadajući skočni prozor.</p></div>
+  return <div className="section-heading media-overview"><span className="eyebrow">GLEDAJ I SLUŠAJ · CJELINA {content.id}</span><h2>{mediaHeading(content.media)}</h2><p>Odaberite kako želite učiti. Sadržaj se otvara u novom prozoru iznad stranice.</p></div>
 }
 
 function chapterVideos(media: ChapterMedia) {
@@ -951,19 +951,28 @@ function MediaSubmenu({ content, onSelect }: { content: ChapterContent; onSelect
   if (!content.media) return null
   const { audio } = content.media
   const media = [
-    ...(audio ? [{ key: 'audio' as MediaKind, icon: FileAudio, title: 'Audio', detail: audio.title, meta: audio.duration }] : []),
-    ...chapterVideos(content.media).map((video, index) => ({ key: `video-${index}` as MediaKind, icon: FileVideo, title: 'Video', detail: video.title, meta: video.duration })),
-    ...chapterPresentations(content.media).map((presentation, index) => ({ key: `presentation-${index}` as MediaKind, icon: Presentation, title: 'Prezentacija', detail: presentation.title, meta: `${presentation.slides.length} slajdova` })),
+    ...(audio ? [{ key: 'audio' as MediaKind, kind: 'audio', icon: Headphones, title: 'Audio', detail: audio.title, meta: audio.duration, action: 'Poslušaj', image: '' }] : []),
+    ...chapterVideos(content.media).map((video, index) => ({ key: `video-${index}` as MediaKind, kind: 'video', icon: Play, title: 'Video', detail: video.title, meta: video.duration, action: 'Pogledaj', image: video.poster })),
+    ...chapterPresentations(content.media).map((presentation, index) => ({ key: `presentation-${index}` as MediaKind, kind: 'presentation', icon: Presentation, title: 'Prezentacija', detail: presentation.title, meta: `${presentation.slides.length} slajdova`, action: 'Otvori', image: presentation.slides[0]?.image ?? '' })),
   ]
 
-  return <nav className="media-submenu" aria-label="Mediji cjeline">
-    {media.map(({ key, icon: Icon, title, detail, meta }) => <button key={key} onClick={() => onSelect(key)} aria-haspopup="dialog">
-        <span className="media-submenu-icon"><Icon /></span>
-        <span className="media-submenu-copy"><strong>{title}</strong><small>{detail}</small></span>
+  return <nav className="media-cards" aria-label="Mediji cjeline">
+    {media.map(({ key, kind, icon: Icon, title, detail, meta, action, image }) => <button key={key} type="button" className={`media-card ${kind}`} onClick={() => onSelect(key)} aria-haspopup="dialog" aria-label={`${action}: ${title}, ${detail}, ${meta}`}>
+      <span className="media-card-cover" aria-hidden="true">
+        {image ? <img src={image} alt="" loading="lazy" /> : <span className="media-card-wave">{waveHeights.map((height, index) => <i key={index} style={{ height: `${height}%` }} />)}</span>}
+        <span className="media-card-play"><Icon /></span>
         <em>{meta}</em>
-      </button>)}
+      </span>
+      <span className="media-card-body">
+        <span className="media-card-kind">{title}</span>
+        <strong>{detail}</strong>
+        <span className="media-card-action">{action} <ChevronRight /></span>
+      </span>
+    </button>)}
   </nav>
 }
+
+const waveHeights = [22, 38, 60, 44, 78, 54, 92, 66, 40, 72, 100, 62, 84, 48, 70, 34, 56, 88, 50, 74, 42, 60, 30, 46, 24]
 
 function SelectedMediaModal({ media, content, slideIndex, onSlideChange, onClose }: { media: MediaKind; content: ChapterContent; slideIndex: number; onSlideChange: (index: number) => void; onClose: () => void }) {
   if (!content.media) return null
