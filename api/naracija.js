@@ -108,7 +108,7 @@ export default async function handler(request, response) {
   // Prihvaća se samo točna adresa, pa dodatni parametri ne mogu zaobići
   // predmemoriju i bez potrebe trošiti OpenAI račun.
   const upit = new URL(request.url, 'http://localhost').search
-  const [, cjelina, slajd] = upit.match(/^\?cjelina=(\d{1,2})&slajd=(\d{1,2})&v=\d+$/) || []
+  const [, cjelina, slajd] = upit.match(/^\?cjelina=(\d{1,2}(?:-\d)?)&slajd=(\d{1,2})&v=\d+$/) || []
   const tekst = upit.endsWith(`&v=${VERZIJA}`) ? naracije[cjelina]?.[Number(slajd) - 1] : undefined
   if (!tekst) return response.status(400).json({ error: 'Za ovaj slajd nema naracije.' })
 

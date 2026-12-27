@@ -1,2 +1,2 @@
 export const VERZIJA: number
-export const naracije: Record<number, string[]>
+export const naracije: Record<string, string[]>

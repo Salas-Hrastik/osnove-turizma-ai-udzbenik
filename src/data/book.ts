@@ -2051,9 +2051,13 @@ export const chapterContents: Partial<Record<number, ChapterContent>> = {
   19: tomasChapterContent,
 }
 
-// Usmeni komentar dodaje se glavnoj prezentaciji cjelina koje ga imaju.
-for (const [cjelina, tekstovi] of Object.entries(naracije)) {
-  chapterContents[Number(cjelina)]?.media?.presentation.slides.forEach((slajd, index) => {
-    if (tekstovi[index]) slajd.narration = { text: tekstovi[index], url: `/api/naracija?cjelina=${cjelina}&slajd=${index + 1}&v=${VERZIJA}` }
+// Usmeni komentar dodaje se slajdovima glavne i dodatnih prezentacija.
+for (const [kljuc, tekstovi] of Object.entries(naracije)) {
+  const [cjelina, dodatna = 0] = kljuc.split('-').map(Number)
+  const mediji = chapterContents[cjelina]?.media
+  const prezentacija = dodatna ? mediji?.extraPresentations?.[dodatna - 1] : mediji?.presentation
+  if (prezentacija?.slides.length !== tekstovi.length) throw new Error(`Naracija ${kljuc}: broj komentara ne odgovara broju slajdova.`)
+  prezentacija.slides.forEach((slajd, index) => {
+    slajd.narration = { text: tekstovi[index], url: `/api/naracija?cjelina=${kljuc}&slajd=${index + 1}&v=${VERZIJA}` }
   })
 }
