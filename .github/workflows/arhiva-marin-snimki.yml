@@ -1,0 +1,84 @@
+name: Trajna arhiva postojećih Marin snimki
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/arhiva-marin-snimki.yml'
+      - 'api/_naracije/snimke.json'
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: arhiva-marin-snimki
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: |
+            api/_naracije
+            public/media/naracija
+          persist-credentials: false
+      - name: Kopiraj bez ponovnog generiranja i potvrdi SHA-256
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,re,time,urllib.request,urllib.error,urllib.parse
+          from pathlib import Path
+          endpoint='https://eghuoywyfuzdotcgfdtf.supabase.co/functions/v1/arhiva-marin-snimki'
+          manifest=json.loads(Path('api/_naracije/snimke.json').read_text())
+          audience='supabase:private-marin-archive:v1'
+          token=None
+          token_time=0
+          def get_token():
+              global token,token_time
+              if not token or time.monotonic()-token_time>110:
+                  url=os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']+'&audience='+urllib.parse.quote(audience,safe='')
+                  req=urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})
+                  with urllib.request.urlopen(req,timeout=30) as resp: token=json.load(resp)['value']
+                  token_time=time.monotonic()
+              return token
+          def call(path,sha,body=None):
+              url=endpoint+'?'+urllib.parse.urlencode({'path':path,'sha256':sha})
+              for attempt in range(5):
+                  headers={'Authorization':'Bearer '+get_token()}
+                  if body is not None: headers['Content-Type']='audio/mpeg'
+                  req=urllib.request.Request(url,data=body,headers=headers)
+                  try:
+                      with urllib.request.urlopen(req,timeout=60) as resp: return resp.status,json.load(resp)
+                  except urllib.error.HTTPError as ex:
+                      if ex.code in (429,500,502,503,504) and attempt<4:
+                          time.sleep(2**attempt); continue
+                      try: error=json.loads(ex.read())
+                      except: error={}
+                      return ex.code,error
+                  except (TimeoutError,urllib.error.URLError):
+                      if attempt==4: raise
+                      time.sleep(2**attempt)
+          verified=created=0; failures=[]
+          for slide,version in manifest.items():
+              try:
+                  if not re.fullmatch(r'[1-9]\d?(?:-[12])?/[1-9]\d?',slide) or not re.fullmatch(r'[a-f0-9]{8,12}',version): raise RuntimeError('invalid manifest')
+                  local=(Path('public/media/naracija')/(slide+'.mp3')).read_bytes()
+                  if len(local)<1000 or len(local)>9000000: raise RuntimeError('invalid size')
+                  sha=hashlib.sha256(local).hexdigest()
+                  path=slide+'-'+version+'.mp3'
+                  status,data=call(path,sha)
+                  if status==404:
+                      status,data=call(path,sha,local)
+                      if status not in (200,201): raise RuntimeError(f'upload {status} {data}')
+                      created+=int(status==201)
+                      status,data=call(path,sha)
+                  if status!=200 or data.get('sha256')!=sha or data.get('bytes')!=len(local): raise RuntimeError(f'verification {status} {data}')
+                  verified+=1
+                  if verified==1 or verified%10==0 or verified==len(manifest): print(f'{verified}/{len(manifest)} verified; {created} newly saved; last {slide}',flush=True)
+              except Exception as exc:
+                  failures.append(slide);print(f'ERROR {slide}: {exc}',flush=True)
+                  if len(failures)>=5 and not verified: break
+          print(f'COMPLETE {verified}/{len(manifest)} verified; {created} newly saved; failures {failures}',flush=True)
+          if verified!=len(manifest): raise SystemExit(1)
+          PY
