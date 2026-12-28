@@ -151,8 +151,8 @@ export default async function handler(request, response) {
     return response.status(401).json({ error: 'Za korištenje platforme potreban je aktivan pristup.' })
   }
   const apiKey = process.env.OPENAI_API_KEY
-  const model = process.env.OPENAI_REALTIME_MODEL || DEFAULT_MODEL
-  const voice = process.env.OPENAI_REALTIME_VOICE || DEFAULT_VOICE
+  const model = (process.env.OPENAI_REALTIME_MODEL === 'gpt-realtime-2.1' || process.env.OPENAI_REALTIME_MODEL === 'gpt-realtime-2.1-mini') ? process.env.OPENAI_REALTIME_MODEL : 'gpt-realtime-2.1'
+  const voice = DEFAULT_VOICE
 
   if (request.method === 'GET') {
     return response.status(200).json({ status: 'ok', configured: Boolean(apiKey), model, voice, routeVersion: ROUTE_VERSION })

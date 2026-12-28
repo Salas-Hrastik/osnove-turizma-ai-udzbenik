@@ -7,7 +7,7 @@ const MAX_CHAPTER_TEXT = 20000
 const MAX_SDP = 200000
 const DEFAULT_MODEL = 'gpt-realtime-2.1'
 const DEFAULT_VOICE = 'marin'
-const ROUTE_VERSION = '2026-12-27.1'
+const ROUTE_VERSION = '2026-12-28.2'
 
 function deploymentInfo() {
   return {
@@ -65,8 +65,8 @@ export default async function handler(request, response) {
     return response.status(401).json({ error: 'Za korištenje platforme potreban je aktivan pristup.' })
   }
   const apiKey = process.env.OPENAI_API_KEY
-  const model = process.env.OPENAI_REALTIME_MODEL || DEFAULT_MODEL
-  const voice = process.env.OPENAI_REALTIME_VOICE || DEFAULT_VOICE
+  const model = (process.env.OPENAI_REALTIME_MODEL === 'gpt-realtime-2.1' || process.env.OPENAI_REALTIME_MODEL === 'gpt-realtime-2.1-mini') ? process.env.OPENAI_REALTIME_MODEL : 'gpt-realtime-2.1'
+  const voice = DEFAULT_VOICE
 
   if (request.method === 'GET') {
     return response.status(200).json({
@@ -113,7 +113,7 @@ export default async function handler(request, response) {
         // Ugrađeni laptop mikrofon ponaša se kao udaljeni izvor. Filtriranje
         // prije VAD-a smanjuje lažne prekide od zvučnika i pozadinske buke.
         noise_reduction: { type: 'far_field' },
-        ...(examMode ? { transcription: { model: 'gpt-4o-mini-transcribe', language: 'hr', prompt: 'Sveučilišni usmeni ispit iz turizma i ugostiteljstva na hrvatskom jeziku.' } } : {}),
+        ...(examMode ? { transcription: { model: 'gpt-transcribe', languages: ['hr'], prompt: 'Sveučilišni usmeni ispit iz turizma i ugostiteljstva na hrvatskom jeziku.' } } : {}),
         turn_detection: {
           type: 'server_vad',
           threshold: 0.72,

@@ -6,7 +6,7 @@ import { VERZIJA, naracije } from './_naracija.js'
 // gotove snimke iz public/media/naracija, bez poziva OpenAI-ju.
 // OpenAI gasi modele za /v1/audio/speech (gpt-4o-mini-tts) 6. siječnja 2027.,
 // pa se naracija čita modelom za glasovni razgovor preko Realtime API-ja.
-const DEFAULT_MODEL = 'gpt-realtime-2.1'
+const DEFAULT_MODEL = 'gpt-realtime-2.1-mini'
 const DEFAULT_VOICE = 'marin'
 const UZORAKA = 24000
 const ROK = 75000
@@ -118,8 +118,8 @@ export default async function handler(request, response) {
   if (!apiKey) return response.status(503).json({ error: 'Glasovna naracija još nije konfigurirana na poslužitelju.' })
   const postavke = {
     apiKey,
-    model: process.env.OPENAI_REALTIME_MODEL || DEFAULT_MODEL,
-    voice: process.env.OPENAI_REALTIME_VOICE || DEFAULT_VOICE,
+    model: DEFAULT_MODEL,
+    voice: DEFAULT_VOICE,
   }
 
   // Model govor stvara, a ne samo čita, pa se izgovoreno uspoređuje sa zadanim tekstom.
