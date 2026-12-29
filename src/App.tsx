@@ -272,10 +272,10 @@ function BookCover({ onOpen, zadnje, onNastavi }: { onOpen: () => void; zadnje: 
       </div>
       <div className="book-cover-brand">
         <span className="book-cover-logo" aria-hidden="true"><img src={baltazarHeaderArtwork} alt="" /></span>
-        <span><strong>Veleučilište Baltazar</strong><small>AI udžbenik</small></span>
+        <span><strong>Veleučilište Baltazar</strong></span>
       </div>
       <div className="book-cover-title">
-        <span>AI UDŽBENIK · KANONSKI IZVOR v{book.canonicalVersion}</span>
+        <a href="/manifest-razvoja.html" title="Manifest načela razvoja" style={{display:"inline-block",fontWeight:850,fontSize:"1.05rem",color:"inherit",textDecoration:"underline",textUnderlineOffset:4,marginBottom:10}}>Interaktivna platforma za učenje</a>
         <h1 id="book-cover-title">{book.title}</h1>
         <p>Interaktivni prostor za proučavanje, gledanje i slušanje, razgovor, vježbu i samoprovjeru znanja.</p>
       </div>
