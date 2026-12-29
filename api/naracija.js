@@ -1,6 +1,7 @@
 import WebSocket from 'ws'
 import { hasValidAiedukaAccess } from './_aieduka-access.js'
 import { VERZIJA, naracije } from './_naracija.js'
+import snimke from './_naracije/snimke.json' with { type: 'json' }
 
 // Služi samo za snimanje novih ili promijenjenih komentara: slušatelji dobivaju
 // gotove snimke iz public/media/naracija, bez poziva OpenAI-ju.
@@ -113,6 +114,16 @@ export default async function handler(request, response) {
   const [, cjelina, slajd] = upit.match(/^\?cjelina=(\d{1,2}(?:-\d)?)&slajd=(\d{1,2})&v=\d+$/) || []
   const tekst = upit.endsWith(`&v=${VERZIJA}`) ? naracije[cjelina]?.[Number(slajd) - 1] : undefined
   if (!tekst) return response.status(400).json({ error: 'Za ovaj slajd nema naracije.' })
+
+  // Legacy API links must serve the existing versioned MP3, not synthesize it.
+  // Authorization was checked above; the static media route is also protected.
+  const snimka = snimke[`${cjelina}/${slajd}`]
+  if (typeof snimka === 'string' && /^[a-f0-9]{8,12}$/.test(snimka)) {
+    response.setHeader('Location', `/media/naracija/${cjelina}/${slajd}.mp3?v=${snimka}`)
+    response.setHeader('Cache-Control', 'private, max-age=3600')
+    response.setHeader('X-Narration-Source', 'recorded-mp3')
+    return response.status(307).end()
+  }
 
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) return response.status(503).json({ error: 'Glasovna naracija još nije konfigurirana na poslužitelju.' })
