@@ -1,4 +1,5 @@
 import WebSocket from 'ws'
+import { createHash } from 'node:crypto'
 import { hasValidAiedukaAccess } from './_aieduka-access.js'
 import { VERZIJA, naracije } from './_naracija.js'
 import snimke from './_naracije/snimke.json' with { type: 'json' }
@@ -118,7 +119,7 @@ export default async function handler(request, response) {
   // Legacy API links must serve the existing versioned MP3, not synthesize it.
   // Authorization was checked above; the static media route is also protected.
   const snimka = snimke[`${cjelina}/${slajd}`]
-  if (typeof snimka === 'string' && /^[a-f0-9]{8,12}$/.test(snimka)) {
+  if (typeof snimka === 'string' && snimka === createHash('sha1').update(tekst).digest('hex').slice(0, 12)) {
     response.setHeader('Location', `/media/naracija/${cjelina}/${slajd}.mp3?v=${snimka}`)
     response.setHeader('Cache-Control', 'private, max-age=3600')
     response.setHeader('X-Narration-Source', 'recorded-mp3')
