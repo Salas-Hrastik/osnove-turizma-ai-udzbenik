@@ -1,5 +1,5 @@
 import { hasValidAiedukaAccess } from './_aieduka-access.js'
-import { tekstCjeline } from './_pretraga.js'
+import { tekstCjeline, pretrazi, ispisi } from './_pretraga.js'
 
 const MAX_CONTEXT = 60000
 // Puni tekst najdulje cjeline ima oko 17.000 znakova.
@@ -7,7 +7,7 @@ const MAX_CHAPTER_TEXT = 20000
 const MAX_SDP = 200000
 const DEFAULT_MODEL = 'gpt-realtime-2.1'
 const DEFAULT_VOICE = 'marin'
-const ROUTE_VERSION = '2026-12-28.2'
+const ROUTE_VERSION = '2026-12-30.1'
 
 function deploymentInfo() {
   return {
@@ -29,12 +29,12 @@ function sessionInstructions(context, scopeLabel) {
   return `Ti si glasovni AI vodič hrvatskog sveučilišnog udžbenika „Osnove turizma i ugostiteljstva”.
 Govori isključivo hrvatski, prirodno, smireno i razgovorno, kao iskusan sveučilišni nastavnik u živom dijalogu.
 Odgovori odmah na pitanje i prilagodi duljinu složenosti pitanja. Dovrši započetu misao i rečenicu; nemoj umjetno stati nakon nekoliko rečenica.
-Nemoj čitati naslove, oznake, zvjezdice, popise ni tehničke podatke. Nemoj stvarati transkript niti ga spominjati.
+Nemoj čitati naslove, oznake, zvjezdice, popise ni tehničke podatke. Odgovori upravo na PREPOZNATO PITANJE, ne na drukčiju interpretaciju.
 Razgovor je dvosmjeran: nakon odgovora prepusti riječ korisniku. Ako korisnik progovori dok govoriš, odmah prestani i poslušaj novi govorni potez.
 Ako korisnik kaže „nastavi”, „dalje” ili slično nakon prekida, nastavi točno od posljednje izgovorene misli bez ponavljanja uvoda ili već izrečenih dijelova.
 Odgovor temelji isključivo na dopuštenim izvorima u nastavku. Ne koristi opće znanje i ne izmišljaj.
 Razlikuj kanonski tekst od uredničkog ili istraživačkog dodatka. Ako izvori nisu dovoljni, to kratko i jasno reci.
-Izvor spomeni samo kada je koristan za vjerodostojnost ili kada ga korisnik zatraži.
+Ako odabrana cjelina ne daje dovoljno podloge, a odgovor je u dijelu DRUGA CJELINA, odgovori i obvezno izgovori njezin broj i naziv izvornog odjeljka. Ne tvrdi da druga cjelina pripada aktualnoj. Ako ni drugi izvori nisu dovoljni, reci to.
 Ne govori o API-ju, modelu, kontekstu ni tehničkoj pozadini.
 
 ODABRANI OPSEG: ${scopeLabel}
@@ -89,6 +89,15 @@ export default async function handler(request, response) {
   const body = parseBody(request)
   if (!body) return response.status(400).json({ error: 'Tijelo zahtjeva nije ispravan JSON.' })
 
+  if (body.action === 'search') {
+    const question = String(body.question || '').trim().slice(0,700)
+    const cjelina = Number.parseInt(body.chapterId,10)
+    const prethodno = String(body.previous || '').slice(0,700)
+    if (!question || !Number.isInteger(cjelina)) return response.status(400).json({error:'Nedostaje pitanje ili cjelina.'})
+    const local = pretrazi(question,{cjelina,samoCjelina:true,prethodno,najvise:5})
+    const other = pretrazi(question,{cjelina,izuzmiCjelinu:true,prethodno,najvise:3})
+    return response.status(200).json({evidence:'ODABRANA CJELINA:\n'+(ispisi(local)||'Nema odgovarajućih odlomaka.')+'\n\nDRUGA CJELINA (koristi samo ako lokalna nije dovoljna):\n'+(ispisi(other)||'Nema odgovarajućih odlomaka.')})
+  }
   const sdp = String(body.sdp || '').slice(0, MAX_SDP)
   const chapterId = Number.parseInt(body.chapterId, 10) || null
   const chapterText = body.examMode !== true && body.scope === 'chapter' && chapterId ? tekstCjeline(chapterId, MAX_CHAPTER_TEXT) : ''
@@ -113,16 +122,16 @@ export default async function handler(request, response) {
         // Ugrađeni laptop mikrofon ponaša se kao udaljeni izvor. Filtriranje
         // prije VAD-a smanjuje lažne prekide od zvučnika i pozadinske buke.
         noise_reduction: { type: 'far_field' },
-        ...(examMode ? { transcription: { model: 'gpt-transcribe', languages: ['hr'], prompt: 'Sveučilišni usmeni ispit iz turizma i ugostiteljstva na hrvatskom jeziku.' } } : {}),
+        transcription: { model: 'gpt-realtime-whisper', language: 'hr', delay: 'low' },
         turn_detection: {
           type: 'server_vad',
-          threshold: 0.72,
+          threshold: examMode ? 0.72 : 0.56,
           prefix_padding_ms: 300,
           // U ispitu prirodne kratke stanke unutar odgovora nisu završetak
           // govornog poteza. Aplikacija tek nakon dovršenog segmenta zasebno
           // mjeri vrijeme do pomoći i potvrde završetka.
-          silence_duration_ms: examMode ? 1500 : 700,
-          create_response: !examMode,
+          silence_duration_ms: examMode ? 1500 : 900,
+          create_response: false,
           interrupt_response: true,
         },
       },
