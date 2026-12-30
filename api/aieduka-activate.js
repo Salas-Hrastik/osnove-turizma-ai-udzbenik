@@ -27,7 +27,8 @@ export default async function handler(request, response) {
     const maxAge = Math.max(60, result.expiresAt - Math.floor(Date.now() / 1000))
     response.setHeader('Set-Cookie', `aieduka_access=${encodeURIComponent(result.accessToken)}; Max-Age=${maxAge}; Path=/; HttpOnly; Secure; SameSite=Lax`)
     response.setHeader('Cache-Control', 'private, no-store')
-    return response.redirect(303, next)
+    // Nakon aktivacije uvijek otvori naslovnicu.
+    return response.redirect(303, '/')
   } catch {
     const url = new URL('/aktivacija.html', `https://${request.headers.host}`)
     url.searchParams.set('greska', 'Aktivacija trenutačno nije dostupna. Pokušajte ponovno.')
